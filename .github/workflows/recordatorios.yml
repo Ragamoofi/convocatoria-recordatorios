@@ -1,0 +1,31 @@
+name: Recordatorios
+
+on:
+  # Cada hora (a los :05). El script decide si a esa hora le toca avisar a cada equipo.
+  schedule:
+    - cron: '5 * * * *'
+  # Botón "Run workflow" para probar a mano
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Enviar ahora mismo (ignora la hora del aviso)'
+        type: boolean
+        default: false
+
+concurrency: recordatorios
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node send.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE: ${{ inputs.force || false }}

@@ -1,0 +1,3 @@
+node_modules/
+*.json.bak
+service-account*.json
