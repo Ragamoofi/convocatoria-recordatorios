@@ -11,6 +11,10 @@ on:
         description: 'Enviar ahora mismo (ignora la hora del aviso)'
         type: boolean
         default: false
+      prueba:
+        description: 'Mandar una notificación de prueba a los que activaron los recordatorios'
+        type: boolean
+        default: false
 
 concurrency: recordatorios
 
@@ -29,3 +33,4 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FORCE: ${{ inputs.force || false }}
+          PRUEBA: ${{ inputs.prueba || false }}

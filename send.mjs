@@ -11,6 +11,8 @@ const APP_URL = 'https://convocatoria-clubes.web.app';
 const DEFAULT_TZ = 'America/Santiago';
 const DEFAULT_DAYS = [1, 2, 3, 4, 0];
 const FORCE = process.env.FORCE === 'true';
+// Prueba: una notificación a todos los que activaron los recordatorios (no cuenta como el aviso del día)
+const PRUEBA = process.env.PRUEBA === 'true';
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
   console.error('Falta el secreto FIREBASE_SERVICE_ACCOUNT en GitHub (Settings → Secrets and variables → Actions).');
@@ -36,6 +38,7 @@ function localNow(tz) {
 async function teamReminders(tdoc) {
   const t = tdoc.data();
   const tid = tdoc.id;
+  if (PRUEBA) return testTeam(tdoc);
   const hour = t.reminderHour === undefined ? 12 : t.reminderHour;
   if (hour === null) return console.log(`${t.name}: aviso apagado`);
   const tz = t.tz || DEFAULT_TZ;
@@ -115,6 +118,21 @@ async function teamReminders(tdoc) {
   if (!FORCE) await tdoc.ref.update({ lastReminder: now.date });
   const sinApp = new Set(out.map((n) => n.uid).filter((u) => !push.has(u))).size;
   console.log(`${t.name}: ${out.length} avisos pendientes, ${ok} notificaciones enviadas, ${sinApp} sin recordatorios activados`);
+}
+
+async function testTeam(tdoc) {
+  const t = tdoc.data();
+  const pushQs = await db.collection(`teams/${tdoc.id}/push`).get();
+  const tokens = pushQs.docs.flatMap((d) => (d.data().on !== false ? d.data().tokens || [] : []));
+  if (!tokens.length) return console.log(`${t.name}: nadie ha activado los recordatorios todavía`);
+  const link = t.inviteCode ? `${APP_URL}/${t.inviteCode}` : APP_URL;
+  const res = await fcm.sendEach(tokens.map((token) => ({
+    token,
+    data: { title: `🔔 ${t.name}`, body: '¡Recordatorios funcionando! Así te avisaremos los días de partido.', url: link, tag: 'prueba' },
+    webpush: { headers: { Urgency: 'high', TTL: '3600' } },
+  })));
+  res.responses.forEach((x) => { if (!x.success) console.log(`  fallo: ${x.error?.code}`); });
+  console.log(`${t.name}: prueba enviada a ${res.successCount} de ${tokens.length} teléfonos`);
 }
 
 const teams = await db.collection('teams').get();
