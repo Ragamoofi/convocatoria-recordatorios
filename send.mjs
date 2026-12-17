@@ -92,7 +92,7 @@ async function teamReminders(tdoc) {
         uid: n.uid, token,
         msg: {
           token,
-          data: { title: n.title, body: n.body, url: link, tag: n.tag },
+          data: { title: n.title, body: n.body, url: link, tag: n.tag, tid },
           webpush: { headers: { Urgency: 'high', TTL: String(8 * 3600) } },
         },
       });
@@ -128,7 +128,7 @@ async function testTeam(tdoc) {
   const link = t.inviteCode ? `${APP_URL}/${t.inviteCode}` : APP_URL;
   const res = await fcm.sendEach(tokens.map((token) => ({
     token,
-    data: { title: `🔔 ${t.name}`, body: '¡Recordatorios funcionando! Así te avisaremos los días de partido.', url: link, tag: 'prueba' },
+    data: { title: `🔔 ${t.name}`, body: '¡Recordatorios funcionando! Así te avisaremos los días de partido.', url: link, tag: 'prueba', tid: tdoc.id },
     webpush: { headers: { Urgency: 'high', TTL: '3600' } },
   })));
   res.responses.forEach((x) => { if (!x.success) console.log(`  fallo: ${x.error?.code}`); });
