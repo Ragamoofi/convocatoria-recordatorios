@@ -1,6 +1,6 @@
 // Recordatorios de Convocatoria. GitHub lo ejecuta cada pocos minutos y el script decide qué toca:
 //  - Aviso para confirmar (team.reminderHour, una vez al día, team.lastReminder):
-//      a los que aún no responden el partido de hoy y a los que no han votado un MVP abierto.
+//      a los que aún no responden el partido de hoy.
 //  - Aviso antes del partido (team.preMin minutos antes, una vez por partido, team.lastPre):
 //      a los que dijeron Estoy o Dudo.
 import { initializeApp, cert } from 'firebase-admin/app';
@@ -146,16 +146,6 @@ async function dailyReminder(tdoc) {
           body: `¿Juegas hoy${time ? ` a las ${time}` : ''}? Toca para confirmar.`,
         });
       }
-    }
-  }
-
-  // 2) Votar al MVP
-  const open = await db.collection(`teams/${tid}/games`).where('vote.closesAt', '>', Date.now()).get();
-  for (const gd of open.docs) {
-    const g = gd.data();
-    for (const uid of g.players || []) {
-      if (!members.has(uid) || g.votes?.[uid]) continue;
-      out.push({ uid, tag: `mvp-${gd.id}`, title: '⭐ Vota al MVP', body: `Partido vs ${g.rival} (${g.gf}–${g.ga}). ¡Elige al mejor!` });
     }
   }
 
